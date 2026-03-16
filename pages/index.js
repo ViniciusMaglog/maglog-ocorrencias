@@ -74,15 +74,15 @@ export default function Home() {
       <div className="max-w-md mx-auto bg-white shadow-2xl rounded-[2.5rem] overflow-hidden border-t-[12px] border-red-700">
         <div className="p-8 text-center bg-gray-50/50 border-b border-gray-100">
           <div className="flex justify-center mb-4">
-            <Image src="/logo.png" alt="Maglog" width={140} height={50} priority className="h-auto w-auto" />
+            <Image src="/logo.png" alt="Maglog" width={100} height={30} priority className="h-auto w-auto" />
           </div>
-          <div className="bg-red-100 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+          <div className="bg-red-100 w-10 h-10 rounded-full flex items-center justify-center mx-auto mb-3">
             <ShieldAlert className="text-red-700" size={24} />
           </div>
-          <h1 className="text-xl font-black text-gray-800 uppercase tracking-tighter">Relato de Incidente</h1>
+          <h1 className="text-xl font-black text-gray-800 uppercase tracking-tighter">Relato de Ocorrência</h1>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        <form onSubmit={handleSubmit} className="p-4 space-y-3">
           <div>
             <label className={labelStyles}>Relator *</label>
             <input type="text" name="nome" required className={inputStyles} placeholder="Seu nome" disabled={status.loading} />
