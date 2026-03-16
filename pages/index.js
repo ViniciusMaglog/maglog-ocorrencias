@@ -1,78 +1,154 @@
-import Image from "next/image";
-import { Geist, Geist_Mono } from "next/font/google";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import { useState, useEffect } from 'react';
+import Head from 'next/head';
+import Image from 'next/image';
+import { Camera, AlertTriangle, MapPin, Send, CheckCircle, ShieldAlert, Loader2 } from 'lucide-react';
 
 export default function Home() {
+  const [mounted, setMounted] = useState(false);
+  const [status, setStatus] = useState({ loading: false, success: false, error: false });
+  const [severidade, setSeveridade] = useState('baixa');
+
+  // CRITICAL: Previne o erro de hidratação garantindo que o 
+  // componente seja renderizado no cliente apenas após o carregamento inicial.
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const inputStyles = "w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-red-600 outline-none transition-all bg-white text-gray-900 shadow-sm disabled:bg-gray-100";
+  const labelStyles = "block font-bold text-gray-700 text-xs uppercase mb-1 ml-1 tracking-wider";
+
+  const toBase64 = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = (error) => reject(error);
+  });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setStatus({ loading: true, success: false, error: false });
+
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData.entries());
+    data.severidade = severidade;
+
+    const fotoFile = formData.get('foto');
+    if (fotoFile && fotoFile.size > 0) {
+      try {
+        data.foto = await toBase64(fotoFile);
+      } catch (err) {
+        console.error("Erro ao converter imagem", err);
+      }
+    }
+
+    try {
+      const response = await fetch('/api/ocorrencia', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+
+      if (response.ok) {
+        setStatus({ loading: false, success: true, error: false });
+        e.target.reset();
+        setSeveridade('baixa');
+        setTimeout(() => setStatus(s => ({ ...s, success: false })), 5000);
+      } else {
+        throw new Error('Falha no envio');
+      }
+    } catch (err) {
+      setStatus({ loading: false, success: false, error: true });
+    }
+  };
+
+  // Se não estiver montado, renderiza um fundo neutro para evitar o erro de mismatch
+  if (!mounted) return <div className="min-h-screen bg-gray-100" />;
+
   return (
-    <div
-      className={`${geistSans.className} ${geistMono.className} flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black`}
-    >
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the index.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen p-4 md:p-8 bg-gray-100 font-sans text-gray-900">
+      <Head>
+        <title>Maglog | Registro de Ocorrência</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0"/>
+      </Head>
+
+      <div className="max-w-md mx-auto bg-white shadow-2xl rounded-[2.5rem] overflow-hidden border-t-[12px] border-red-700">
+        <div className="p-8 text-center bg-gray-50/50 border-b border-gray-100">
+          <div className="flex justify-center mb-4">
+            <Image src="/logo.png" alt="Maglog" width={140} height={50} priority className="h-auto w-auto" />
+          </div>
+          <div className="bg-red-100 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+            <ShieldAlert className="text-red-700" size={24} />
+          </div>
+          <h1 className="text-xl font-black text-gray-800 uppercase tracking-tighter">Relato de Incidente</h1>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs/pages/getting-started?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+          <div>
+            <label className={labelStyles}>Relator *</label>
+            <input type="text" name="nome" required className={inputStyles} placeholder="Seu nome" disabled={status.loading} />
+          </div>
+
+          <div>
+            <label className={labelStyles}>Localização *</label>
+            <div className="relative">
+              <MapPin className="absolute left-3 top-3.5 text-gray-400" size={18} />
+              <input type="text" name="local" required className={`${inputStyles} pl-10`} placeholder="Ex: Doca 04, Setor B..." disabled={status.loading} />
+            </div>
+          </div>
+
+          <div>
+            <label className={labelStyles}>Nível de Urgência</label>
+            <div className="grid grid-cols-3 gap-2 mt-2">
+              {[
+                { id: 'baixa', label: 'Baixa', color: 'peer-checked:bg-green-600 peer-checked:text-white bg-green-50 text-green-700 border-green-200' },
+                { id: 'media', label: 'Média', color: 'peer-checked:bg-orange-500 peer-checked:text-white bg-orange-50 text-orange-700 border-orange-200' },
+                { id: 'alta', label: 'Alta', color: 'peer-checked:bg-red-600 peer-checked:text-white bg-red-50 text-red-700 border-red-200' }
+              ].map((item) => (
+                <label key={item.id} className="cursor-pointer">
+                  <input 
+                    type="radio" 
+                    name="severidade_radio" 
+                    className="sr-only peer" 
+                    checked={severidade === item.id}
+                    onChange={() => setSeveridade(item.id)}
+                  />
+                  <div className={`text-center py-3 rounded-xl border-2 font-bold text-xs uppercase transition-all ${item.color}`}>
+                    {item.label}
+                  </div>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className={labelStyles}>Tipo de Ocorrência</label>
+            <select name="categoria" className={inputStyles} disabled={status.loading}>
+              <option value="Segurança">Risco de Acidente / Segurança</option>
+              <option value="Manutenção">Manutenção Predial / Hidráulica</option>
+              <option value="Equipamento">Equipamento Danificado</option>
+              <option value="Operacional">Avaria em Carga / Processo</option>
+            </select>
+          </div>
+
+          <div>
+            <label className={labelStyles}>Descrição</label>
+            <textarea name="desc" rows="3" className={inputStyles} placeholder="Detalhes do ocorrido..." disabled={status.loading}></textarea>
+          </div>
+
+          <div className="relative border-2 border-dashed border-gray-300 rounded-2xl p-6 text-center bg-gray-50 hover:bg-red-50 hover:border-red-300 transition-all group">
+            <input type="file" name="foto" accept="image/*" capture="environment" className="absolute inset-0 opacity-0 cursor-pointer" disabled={status.loading}/>
+            <Camera className="mx-auto text-gray-400 group-hover:text-red-600 mb-2" size={32} />
+            <span className="block text-sm font-black text-gray-600 uppercase tracking-tighter">Tirar Foto do Local</span>
+          </div>
+
+          <button type="submit" disabled={status.loading} className="w-full bg-red-700 hover:bg-red-800 text-white py-5 rounded-2xl font-black text-lg shadow-xl shadow-red-200 transition-all active:scale-95 disabled:bg-gray-400 flex items-center justify-center gap-3 uppercase tracking-widest">
+            {status.loading ? <Loader2 className="animate-spin" size={24} /> : <><Send size={20} /> Enviar Registro</>}
+          </button>
+
+          {status.success && <div className="p-4 bg-green-600 text-white rounded-2xl font-bold text-center">ENVIADO COM SUCESSO!</div>}
+          {status.error && <div className="p-4 bg-red-100 text-red-700 rounded-2xl font-bold text-center border border-red-200">FALHA AO ENVIAR.</div>}
+        </form>
+      </div>
     </div>
   );
 }
