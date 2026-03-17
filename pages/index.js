@@ -15,7 +15,6 @@ export default function Home() {
   const inputStyles = "w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-red-600 outline-none transition-all bg-white text-gray-900 shadow-sm disabled:bg-gray-100";
   const labelStyles = "block font-bold text-gray-700 text-xs uppercase mb-1 ml-1 tracking-wider";
 
-  // Nova função para comprimir a imagem no lado do cliente
   const compressImage = (file, maxWidth = 1024, quality = 0.7) => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -37,8 +36,6 @@ export default function Home() {
           canvas.height = height;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
-
-          // Retorna o base64 comprimido (JPEG é mais leve que PNG)
           resolve(canvas.toDataURL('image/jpeg', quality));
         };
       };
@@ -48,23 +45,25 @@ export default function Home() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    const formData = new FormData(e.target);
+    const fotoFile = formData.get('foto');
+
+    // Validação de segurança: Impede o envio se não houver arquivo ou se o arquivo for vazio
+    if (!fotoFile || fotoFile.size === 0) {
+      alert("Por favor, tire uma foto do local antes de enviar.");
+      return;
+    }
+
     setStatus({ loading: true, success: false, error: false });
 
-    const formData = new FormData(e.target);
     const data = Object.fromEntries(formData.entries());
     data.severidade = severidade;
 
-    const fotoFile = formData.get('foto');
-    if (fotoFile && fotoFile.size > 0) {
-      try {
-        // Reduz a imagem antes de enviar para não estourar os 4.5MB da Vercel
-        data.foto = await compressImage(fotoFile, 1280, 0.6);
-      } catch (err) {
-        console.error("Erro ao processar imagem", err);
-      }
-    }
-
     try {
+      // Processa a imagem obrigatória
+      data.foto = await compressImage(fotoFile, 1280, 0.6);
+
       const response = await fetch('/api/ocorrencia', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -80,6 +79,7 @@ export default function Home() {
         throw new Error('Falha no envio');
       }
     } catch (err) {
+      console.error("Erro no envio:", err);
       setStatus({ loading: false, success: false, error: true });
     }
   };
@@ -114,7 +114,7 @@ export default function Home() {
             <label className={labelStyles}>Localização *</label>
             <div className="relative">
               <MapPin className="absolute left-3 top-3.5 text-gray-400" size={18} />
-              <input type="text" name="local" required className={`${inputStyles} pl-10`} placeholder="Ex: Doca 04, Setor B..." disabled={status.loading} />
+              <input type="text" name="local" required className={`${inputStyles} pl-10`} placeholder="Ex: Doca, Corredor H..." disabled={status.loading} />
             </div>
           </div>
 
@@ -158,9 +158,10 @@ export default function Home() {
           </div>
 
           <div className="relative border-2 border-dashed border-gray-300 rounded-2xl p-6 text-center bg-gray-50 hover:bg-red-50 hover:border-red-300 transition-all group">
-            <input type="file" name="foto" accept="image/*" capture="environment" className="absolute inset-0 opacity-0 cursor-pointer" disabled={status.loading}/>
+            {/* Adicionado o atributo 'required' aqui */}
+            <input type="file" name="foto" accept="image/*" capture="environment" required className="absolute inset-0 opacity-0 cursor-pointer" disabled={status.loading}/>
             <Camera className="mx-auto text-gray-400 group-hover:text-red-600 mb-2" size={32} />
-            <span className="block text-sm font-black text-gray-600 uppercase tracking-tighter">Tirar Foto do Local</span>
+            <span className="block text-sm font-black text-gray-600 uppercase tracking-tighter">Tirar Foto do Local *</span>
           </div>
 
           <button type="submit" disabled={status.loading} className="w-full bg-red-700 hover:bg-red-800 text-white py-5 rounded-2xl font-black text-lg shadow-xl shadow-red-200 transition-all active:scale-95 disabled:bg-gray-400 flex items-center justify-center gap-3 uppercase tracking-widest">
