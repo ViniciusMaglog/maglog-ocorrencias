@@ -1,15 +1,13 @@
 import { useState, useEffect } from 'react';
 import Head from 'next/head';
 import Image from 'next/image';
-import { Camera, AlertTriangle, MapPin, Send, CheckCircle, ShieldAlert, Loader2 } from 'lucide-react';
+import { Camera, MapPin, Send, ShieldAlert, Loader2 } from 'lucide-react';
 
 export default function Home() {
   const [mounted, setMounted] = useState(false);
   const [status, setStatus] = useState({ loading: false, success: false, error: false });
   const [severidade, setSeveridade] = useState('baixa');
 
-  // CRITICAL: Previne o erro de hidratação garantindo que o 
-  // componente seja renderizado no cliente apenas após o carregamento inicial.
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -17,12 +15,36 @@ export default function Home() {
   const inputStyles = "w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-red-600 outline-none transition-all bg-white text-gray-900 shadow-sm disabled:bg-gray-100";
   const labelStyles = "block font-bold text-gray-700 text-xs uppercase mb-1 ml-1 tracking-wider";
 
-  const toBase64 = (file) => new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = (error) => reject(error);
-  });
+  // Nova função para comprimir a imagem no lado do cliente
+  const compressImage = (file, maxWidth = 1024, quality = 0.7) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = (event) => {
+        const img = new window.Image();
+        img.src = event.target.result;
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+
+          if (width > maxWidth) {
+            height = (maxWidth * height) / width;
+            width = maxWidth;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          // Retorna o base64 comprimido (JPEG é mais leve que PNG)
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+      };
+      reader.onerror = (error) => reject(error);
+    });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -35,9 +57,10 @@ export default function Home() {
     const fotoFile = formData.get('foto');
     if (fotoFile && fotoFile.size > 0) {
       try {
-        data.foto = await toBase64(fotoFile);
+        // Reduz a imagem antes de enviar para não estourar os 4.5MB da Vercel
+        data.foto = await compressImage(fotoFile, 1280, 0.6);
       } catch (err) {
-        console.error("Erro ao converter imagem", err);
+        console.error("Erro ao processar imagem", err);
       }
     }
 
@@ -61,7 +84,6 @@ export default function Home() {
     }
   };
 
-  // Se não estiver montado, renderiza um fundo neutro para evitar o erro de mismatch
   if (!mounted) return <div className="min-h-screen bg-gray-100" />;
 
   return (
